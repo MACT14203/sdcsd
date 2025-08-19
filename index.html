@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Inventario de Intereses Vocacionales (Interactivo)</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#0b0e12"/>
+  <link rel="icon" href="./icons/app-192.png" sizes="192x192">
+  <style>
+    :root{
+      --bg:#0b0e12;--card:#141a22;--ink:#e9f0f7;--muted:#9fb3c8;--accent:#6ee7ff;--accent2:#a78bfa;--ok:#22c55e;--warn:#f59e0b;--danger:#ef4444;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(120deg,#0b0e12,#0f1420 40%,#0b0e12);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial}
+    header{position:sticky;top:0;z-index:10;background:rgba(11,14,18,.85);backdrop-filter:saturate(1.2) blur(8px);border-bottom:1px solid #1f2a37}
+    .wrap{max-width:1100px;margin:0 auto;padding:16px}
+    h1{margin:0 0 6px;font-size:clamp(20px,3vw,28px);}
+    .sub{color:var(--muted);font-size:.95rem}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .card{background:var(--card);border:1px solid #1e293b;border-radius:16px;padding:14px;box-shadow:0 1px 0 rgba(255,255,255,.04) inset}
+    .tile{position:relative;background:#0e1521;border:1px solid #1f2a37;border-radius:14px;padding:10px 12px;cursor:pointer;display:flex;gap:10px;align-items:center;min-height:60px;transition:.2s transform,.2s border-color,.2s box-shadow}
+    .tile:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.25)}
+    .tile input{position:absolute;inset:0;opacity:0;cursor:pointer}
+    .thumb{width:40px;height:40px;border-radius:10px;background:#0b0e12;display:grid;place-items:center;font-size:18px;border:1px solid #233044;overflow:hidden}
+    .label{flex:1}
+    .tag{font-size:.7rem;color:#cbd5e1;background:#0a121c;border:1px solid #223048;padding:3px 8px;border-radius:999px}
+    .sel{position:absolute;right:8px;top:8px;background:#0f172a;border:1px solid #253247;color:#93c5fd;font-size:.7rem;padding:2px 6px;border-radius:6px}
+    .tile.selected{border-color:#2dd4bf;box-shadow:0 0 0 3px rgba(45,212,191,.15)}
+    .section{margin-top:18px}
+    .section h2{margin:0 0 8px;font-size:1.05rem;letter-spacing:.2px}
+    .controls{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+    input[type="search"], select, button, .btn{background:#0a121c;border:1px solid #223048;color:var(--ink);padding:9px 12px;border-radius:12px}
+    button.primary{background:linear-gradient(135deg,#38bdf8,#8b5cf6);border:none;color:white}
+    button.ghost{background:transparent;border:1px dashed #334155}
+    .caps{font-size:.72rem;letter-spacing:.18em;color:#8aa1b7;text-transform:uppercase}
+    .layout{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
+    @media (max-width:980px){.layout{grid-template-columns:1fr}}
+    .board{position:sticky;top:72px}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;border:1px solid #2a3a52;background:#0a121c;margin:4px 6px 0 0}
+    .pill img{width:24px;height:24px;border-radius:6px;border:1px solid #2a3a52;object-fit:cover}
+    .pill b{font-weight:600}
+    .pill small{color:#9fb3c8}
+    .pill .actions{margin-left:auto;display:flex;gap:6px}
+    .muted{color:#99a6b7}
+    .hr{height:1px;background:#1e293b;margin:10px 0}
+    .board h3{margin:8px 0}
+    .help{font-size:.9rem;color:#9fb3c8}
+    .top2{display:flex;flex-wrap:wrap;gap:8px}
+    .star{cursor:pointer;border:1px solid #37465e;border-radius:10px;padding:4px 8px;background:#0a121c}
+    .star.active{border-color:#fbbf24;box-shadow:0 0 0 2px rgba(251,191,36,.15)}
+    .notice{font-size:.85rem;color:#a3b6c8}
+    footer{color:#8aa1b7;border-top:1px solid #1f2a37;margin-top:20px}
+    .small{font-size:.85rem;color:#9fb3c8}
+    .kbd{border:1px solid #2d3c54;border-bottom-width:3px;border-radius:6px;padding:0 6px;margin:0 2px;background:#0a121c;color:#cfe3ff}
+    .imgBtn{font-size:.75rem}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Inventario de Intereses Vocacionales — Interactivo</h1>
+      <div class="sub">Marca lo que te guste en cada sección. Tus selecciones aparecerán a la derecha (o abajo en móvil) con opción de añadir imagen propia por renglón. Luego puedes exportar a PDF.</div>
+    </div>
+  </header>
+
+  <main class="wrap layout">
+    <!-- LEFT: CATALOG -->
+    <section class="card">
+      <div class="controls">
+        <input id="q" type="search" placeholder="Buscar en todas las secciones (ej. medicina, naturaleza, salario)" />
+        <select id="filterSection">
+          <option value="all">Todas las secciones</option>
+          <option value="interests">Intereses</option>
+          <option value="environments">Ambientes</option>
+          <option value="preferences">Preferencias</option>
+          <option value="positions">Puestos</option>
+        </select>
+        <button id="clearAll" class="ghost">Limpiar selecciones</button>
+      </div>
+      <div id="catalog"></div>
+    </section>
+
+    <!-- RIGHT: BOARD -->
+    <aside class="card board">
+      <div class="row" style="justify-content:space-between;align-items:flex-end">
+        <div>
+          <h2 style="margin:0 0 2px">Mis selecciones</h2>
+          <div class="notice">Puedes subir una imagen por elemento (opcional). Guarda localmente y exporta a PDF.</div>
+        </div>
+        <div class="row">
+          <button id="save" class="btn">Guardar</button>
+          <button id="load" class="btn">Cargar</button>
+          <button id="export" class="primary">Descargar PDF</button>
+        </div>
+      </div>
+
+      <div class="hr"></div>
+
+      <section>
+        <h3 class="caps">Top 2 puestos soñados</h3>
+        <div id="top2" class="top2 small"></div>
+        <div class="help">Marca ⭐ hasta dos (2) de tus <b>puestos</b> seleccionados para resaltarlos como tus favoritos.</div>
+      </section>
+
+      <div class="hr"></div>
+
+      <section id="board"></section>
+
+      <div class="hr"></div>
+      <div class="small">Consejo: usa <span class="kbd">Ctrl</span> + <span class="kbd">F</span> para buscar palabras clave rápidamente.</div>
+    </aside>
+  </main>
+
+  <footer class="wrap">
+    <p class="small">Esta aplicación recrea de forma interactiva las secciones: Intereses, Ambientes, Preferencias y Puestos. Los nombres de renglones están inspirados en un inventario vocacional con imágenes; aquí usas tus propias imágenes para cada selección.</p>
+    <p class="small">Desarrollado para Miguel A. Cruz — Versión educativa.</p>
+  </footer>
+
+  <!-- Libraries for PDF export -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+  <script>
+    // Register Service Worker for PWA
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js');
+      });
+    }
+
+    // ==== DATA ====\n
+    const DATA = {
+      interests: [
+        'Medicina','Retail','Ayudar a personas','Teléfonos celulares','Autos','Computadoras','Animales','Videojuegos','Moda','Ambiente',
+        'Adultos','Niños','Arreglar cosas','Creatividad','Ser activo','Naturaleza','Estar sentado','Resolver problemas','Trabajo manual','Aprender',
+        'Libros','Matemáticas','Letras','Números','Tecnología','Hablar','Ventas','Ciencia','Socializar','Investigación','Arte','Mapas','Oratoria','Música','Organización','Escritura',
+        'Pintura','Enseñar','Arquitectura','Teatro','Jardinería','Patrones','Clima','Transporte','Diseño','Televisión','Cuidado/Asistencia','Cocina','Redes sociales','Inventar','Mentoría','Edición','Dar consejos','Crear cosas','Liderar','Deportes','Vender cosas','Experimentar','Cine','Correo'
+      ],
+      environments: [
+        'Diurno','Silencioso','Viaje largo','Ruidoso','Viaje corto','Fuera de casa','Exterior','Con descansos','Trabajo desde casa','Interior','Mantenerse ocupado','Nocturno',
+        'Horario fijo','Ropa formal','Luz brillante','Horarios variables','Ropa casual','Luz tenue','En la naturaleza','Edificio grande','Ritmo acelerado','Edificio pequeño','Ambiente relajado','Centro urbano',
+        'Vista a la naturaleza','Ventiladores','Vista a la ciudad','Aire acondicionado','Clima estacional','Con gimnasio','Ciudad concurrida','Transporte público','Con área recreativa','Campo','Estacionamiento','Clima cálido',
+        'Escritorios de pie','Enfoque en salud','Ascensor','Escritorios sentados','Enfoque en dinero','Escalera mecánica','Opción de bicicleta','Accesible','Opción de caminar','No accesible','Moderno/Trendy','Corporativo',
+        'Colorido','Salones pequeños','Permite mascotas','Principalmente blanco','Salones grandes','Sin mascotas','Organizado','Oficina privada','Desordenado','Oficina abierta','Muchas escaleras','Rampas'
+      ],
+      preferences: [
+        'Trabajo difícil','Reglas estrictas','Jefe exigente','Trabajo fácil','Reglas flexibles','Jefe relajado','Mucho por hacer','Horario fijo','Salario alto','Poco por hacer','Horas cambian','Bajo estrés',
+        'Jornadas largas','Reunirse en persona','Equipo grande','Jornadas cortas','Reunirse por llamada','Equipo pequeño','Buenos beneficios','Muchos cambios','Muchas tareas','Trabajo vocacional/pasión','Predecible','Pocas tareas',
+        'Competitivo','Trabajo detallado','Horas extra','Trabajo en equipo','Visión general','Horario regular','Independiente','Con clientes','Mismas tareas','Mucha dirección','Sin clientes','Tareas cambiantes',
+        'Dirigir a otros','Trabajo físico','Compañeros','Enfoque personal','Trabajo mental','Trabajar solo','Resolver problemas','Ser tu propio jefe','Trabajar feriados','Seguir liderazgo','Trabajar para un jefe','Feriados libres',
+        'Trabajo sentado','Trabajar todo el día','Desafíos','Trabajo de pie','Medio tiempo','Algo de aburrimiento','Usar uniforme','Pago por hora','Amar el trabajo','Vestimenta flexible','Salario','Trabajo muy bien pagado'
+      ],
+      positions: [
+        'Agente de ventas','Asistente médico','Carpintero','Preparador de impuestos','Salvavidas','Dependiente de tienda','Construcción','Housekeeper','Paseador de mascotas','Bienes raíces','Barista','Guardia de seguridad',
+        'Enfermero/a','Bombero/a','Veterinario/a','Fotógrafo/a','Policía','Médico/a','Abogado/a','Maestro/a','Presidente','Juez','Director/a escolar','Actor/Actriz',
+        'Chef','Diseñador/a de interiores','Conferencista','Mesero/a','Cajero/a','Ingeniero/a','Empacador/a','Científico/a','Escritor/a','Blogger/Influencer',
+        'Diseñador/a','Detective','Locutor/a de radio','Piloto','Estilista','Fisioterapeuta','Astronauta','Maquillista','Nutricionista','Farmacéutico/a','Presentador/a de noticias','Arquitecto/a',
+        'Director/a de cine','Agricultor/a','Musicoterapeuta','Guionista','Director/a de arte','Psiquiatra','Entrenador/a deportivo','Dentista','Consejero/a','Biólogo/a','Arte terapeuta','Azafata/Tripulación de cabina'
+      ]
+    };
+
+    const slug = s => s.toLowerCase().replace(/\\s+/g,'-').replace(/[\\W_]+/g,'-');
+    const state = { selected: { interests: {}, environments: {}, preferences: {}, positions: {} }, top2: [] };
+
+    const catalogEl = document.getElementById('catalog');
+    const sectionsOrder = [
+      {key:'interests', title:'Intereses (Pasiones personales)'},
+      {key:'environments', title:'Ambientes (Lugares de trabajo)'},
+      {key:'preferences', title:'Preferencias (Condiciones de empleo)'},
+      {key:'positions', title:'Puestos (Trabajos y carreras)'}
+    ];
+
+    function renderCatalog(filterText = '', sectionFilter = 'all'){
+      catalogEl.innerHTML = '';
+      const q = filterText.trim().toLowerCase();
+      sectionsOrder.forEach(sec => {
+        const key = sec.key; if(sectionFilter !== 'all' && sectionFilter !== key) return;
+        const list = DATA[key].filter(x => x.toLowerCase().includes(q));
+        const section = document.createElement('div');
+        section.className = 'section';
+        section.innerHTML = `<h2>${sec.title}</h2><div class="grid"></div>`;
+        const grid = section.querySelector('.grid');
+        list.forEach(item => grid.appendChild(makeTile(key,item)));
+        catalogEl.appendChild(section);
+      });
+    }
+
+    function makeTile(section,item){
+      const id = section+':'+slug(item);
+      const tile = document.createElement('label');
+      tile.className = 'tile';
+      if(state.selected[section][id]) tile.classList.add('selected');
+      tile.innerHTML = `
+        <input type="checkbox" ${state.selected[section][id]? 'checked':''} />
+        <div class="thumb" aria-hidden="true">📌</div>
+        <div class="label">
+          <div><b>${item}</b></div>
+          <div class="muted small">${sectionLabel(section)}</div>
+        </div>
+        <span class="sel">${state.selected[section][id]?'✓ Seleccionado':'Seleccionar'}</span>
+      `;
+      tile.querySelector('input').addEventListener('change', (e)=>{
+        if(e.target.checked){ selectItem(section,item); tile.classList.add('selected'); tile.querySelector('.sel').textContent='✓ Seleccionado'; }
+        else{ deselectItem(section,item); tile.classList.remove('selected'); tile.querySelector('.sel').textContent='Seleccionar'; }
+      });
+      return tile;
+    }
+
+    function sectionLabel(k){
+      return ({interests:'Interés', environments:'Ambiente', preferences:'Preferencia', positions:'Puesto'})[k] || k;
+    }
+
+    function selectItem(section,item){
+      const key = section+':'+slug(item);
+      state.selected[section][key] = { label:item, img:null };
+      renderBoard();
+    }
+    function deselectItem(section,item){
+      const key = section+':'+slug(item);
+      delete state.selected[section][key];
+      if(section==='positions'){
+        const s = key; state.top2 = state.top2.filter(x=>x!==s);
+      }
+      renderBoard();
+    }
+
+    function makePill(section,key, obj){
+      const pill = document.createElement('div');
+      pill.className = 'pill';
+      const img = document.createElement('img');
+      img.alt = 'imagen';
+      img.src = obj.img || './assets/placeholder.svg';
+      pill.appendChild(img);
+      const txt = document.createElement('div');
+      txt.innerHTML = `<b>${obj.label}</b><br><small>${sectionLabel(section)}</small>`;
+      pill.appendChild(txt);
+      const actions = document.createElement('div');
+      actions.className='actions';
+      const up = document.createElement('button');
+      up.className='btn imgBtn'; up.textContent='Agregar imagen';
+      const file = document.createElement('input'); file.type='file'; file.accept='image/*'; file.style.display='none';
+      up.addEventListener('click',()=>file.click());
+      file.addEventListener('change', (e)=>{
+        const f = e.target.files[0]; if(!f) return; const reader = new FileReader();
+        reader.onload = ()=>{ obj.img = reader.result; img.src = obj.img; persist(); };
+        reader.readAsDataURL(f);
+      });
+      const rm = document.createElement('button'); rm.className='btn imgBtn'; rm.textContent='Quitar';
+      rm.addEventListener('click',()=>{ deselectItem(section,obj.label); renderCatalog(q.value, filterSection.value); });
+      actions.appendChild(up); actions.appendChild(file); actions.appendChild(rm);
+      if(section==='positions'){
+        const star = document.createElement('button'); star.className='btn imgBtn'; star.textContent='⭐ Top';
+        star.addEventListener('click',()=>toggleTop2(section+':'+slug(obj.label)));
+        actions.appendChild(star);
+      }
+      pill.appendChild(actions);
+      return pill;
+    }
+
+    function toggleTop2(key){
+      const i = state.top2.indexOf(key);
+      if(i>-1){ state.top2.splice(i,1); }
+      else{
+        if(state.top2.length>=2){ alert('Solo puedes elegir dos (2) puestos como Top.'); return; }
+        state.top2.push(key);
+      }
+      renderTop2(); persist();
+    }
+
+    function renderBoard(){
+      const board = document.getElementById('board');
+      board.innerHTML='';
+      sectionsOrder.forEach(sec=>{
+        const keys = Object.keys(state.selected[sec.key]);
+        const group = document.createElement('div');
+        group.innerHTML = `<h3 class="caps">${sec.title}</h3>`;
+        if(keys.length===0){
+          const p = document.createElement('div'); p.className='muted'; p.textContent = 'Sin selecciones todavía.'; group.appendChild(p);
+        } else {
+          keys.sort();
+          keys.forEach(k=>{ group.appendChild(makePill(sec.key,k,state.selected[sec.key][k])); });
+        }
+        board.appendChild(group);
+        const hr = document.createElement('div'); hr.className='hr'; board.appendChild(hr);
+      });
+      renderTop2();
+      persist();
+    }
+
+    function renderTop2(){
+      const t = document.getElementById('top2');
+      t.innerHTML='';
+      state.top2.forEach(k=>{
+        const obj = state.selected.positions[k]; if(!obj) return;
+        const el = document.createElement('div'); el.className='star active'; el.textContent = '⭐ '+obj.label; t.appendChild(el);
+      });
+    }
+
+    const q = document.getElementById('q');
+    const filterSection = document.getElementById('filterSection');
+    q.addEventListener('input',()=>renderCatalog(q.value, filterSection.value));
+    filterSection.addEventListener('change',()=>renderCatalog(q.value, filterSection.value));
+
+    document.getElementById('clearAll').addEventListener('click',()=>{
+      if(!confirm('¿Borrar TODAS las selecciones?')) return;
+      state.selected = { interests:{}, environments:{}, preferences:{}, positions:{} };
+      state.top2 = [];
+      renderCatalog(q.value, filterSection.value); renderBoard();
+    });
+
+    const KEY='voc-inventory-v1';
+    function persist(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+    function load(){ const raw = localStorage.getItem(KEY); if(!raw) return false; try{ const s = JSON.parse(raw); if(s && s.selected){ Object.assign(state, s); return true; } }catch(e){} return false; }
+    document.getElementById('save').addEventListener('click',()=>{ persist(); alert('Guardado localmente.'); });
+    document.getElementById('load').addEventListener('click',()=>{ if(load()){ renderCatalog(q.value, filterSection.value); renderBoard(); alert('Cargado.'); } else alert('No hay datos guardados.'); });
+
+    document.getElementById('export').addEventListener('click', async ()=>{
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({orientation:'portrait', unit:'pt', format:'a4'});
+      pdf.setFont('helvetica','bold'); pdf.setFontSize(16);
+      pdf.text('Inventario de Intereses Vocacionales — Selecciones', 40, 40);
+      pdf.setFont('helvetica',''); pdf.setFontSize(11);
+      const date = new Date().toLocaleString();
+      pdf.text('Fecha: '+date, 40, 58);
+
+      const el = document.querySelector('aside.card.board');
+      const canvas = await html2canvas(el, {backgroundColor:'#0b0e12', scale:2});
+      const img = canvas.toDataURL('image/png');
+      const pageWidth = pdf.internal.pageSize.getWidth()-80;
+      const h = canvas.height * (pageWidth/canvas.width);
+      pdf.addImage(img, 'PNG', 40, 80, pageWidth, h);
+      pdf.save('inventario-vocacional.pdf');
+    });
+
+    if(load()){
+      renderCatalog('', 'all');
+      renderBoard();
+    } else {
+      renderCatalog('', 'all');
+      renderBoard();
+    }
+  </script>
+</body>
+</html>
